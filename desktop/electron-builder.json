@@ -1,0 +1,32 @@
+{
+  "productName": "Smart Restaurant OS",
+  "appId": "com.smartrestaurant.os",
+  "directories": {
+    "output": "dist_electron",
+    "buildResources": "desktop/assets"
+  },
+  "files": [
+    "dist/**/*",
+    "server.ts",
+    "package.json",
+    "desktop/electron/**/*",
+    "desktop/preload/**/*"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "desktop/assets/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": true,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Smart Restaurant OS"
+  }
+}

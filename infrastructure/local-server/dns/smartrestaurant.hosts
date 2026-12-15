@@ -1,0 +1,7 @@
+# Replace 192.168.10.50 with your local server static LAN IP address
+192.168.10.50 restaurant.local
+192.168.10.50 pos.restaurant.local
+192.168.10.50 kds.restaurant.local
+192.168.10.50 waiter.restaurant.local
+192.168.10.50 qr.restaurant.local
+192.168.10.50 main.restaurant.local

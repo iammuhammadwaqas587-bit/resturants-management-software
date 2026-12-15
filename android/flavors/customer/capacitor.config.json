@@ -1,0 +1,26 @@
+{
+  "appId": "com.smartrestaurant.customer",
+  "appName": "Smart Restaurant Table Kiosk",
+  "webDir": "dist",
+  "server": {
+    "url": "https://restaurant.local/",
+    "cleartext": true,
+    "allowNavigation": [
+      "restaurant.local",
+      "*.restaurant.local",
+      "192.168.*.*",
+      "10.*.*.*"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "backgroundColor": "#0f172a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0f172a"
+    }
+  }
+}

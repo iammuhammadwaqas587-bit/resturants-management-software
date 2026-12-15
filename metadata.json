@@ -1,0 +1,6 @@
+{
+  "name": "Smart Restaurant OS",
+  "description": "Commercial hybrid offline-first restaurant management platform with local-server POS, Customer QR Menu, Kitchen Display System, Waiter Dashboard, Admin Suite, and cloud synchronization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

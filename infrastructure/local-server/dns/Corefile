@@ -1,0 +1,22 @@
+# Smart Restaurant OS — Split-Horizon Local DNS (CoreDNS Corefile)
+# Resolves *.restaurant.local directly to the restaurant host server IP even during WAN outages.
+
+restaurant.local:53 {
+    hosts /opt/smart-restaurant-os/dns/smartrestaurant.hosts {
+        fallthrough
+    }
+    reload 10s
+    log
+    errors
+}
+
+.:53 {
+    # Forward external DNS lookups only when upstream internet is reachable;
+    # short timeouts prevent blocking LAN resolution when offline.
+    forward . 1.1.1.1 8.8.8.8 {
+        expire 10s
+        health_check 5s
+    }
+    cache 60
+    errors
+}
