@@ -1,16 +1,39 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+def releaseStoreFilePath = System.getenv('SROS_KEYSTORE_PATH') ?: keystoreProperties['storeFile']
+def releaseStorePassword = System.getenv('SROS_KEYSTORE_PASSWORD') ?: keystoreProperties['storePassword']
+def releaseKeyAlias = System.getenv('SROS_KEY_ALIAS') ?: keystoreProperties['keyAlias']
+def releaseKeyPassword = System.getenv('SROS_KEY_PASSWORD') ?: keystoreProperties['keyPassword']
+def hasReleaseSigning = releaseStoreFilePath && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFilePath).exists()
+
 android {
-    namespace "com.smartrestaurant.os"
-    compileSdk 34
+    namespace = "com.smartrestaurant.os"
+    compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
         applicationId "com.smartrestaurant.os"
-        minSdk 24
-        targetSdk 34
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
 
     flavorDimensions "role"
@@ -20,8 +43,7 @@ android {
             applicationIdSuffix ".pos"
             manifestPlaceholders = [
                 appName: "Smart Restaurant POS",
-                screenOrientation: "sensorLandscape",
-                defaultUrl: "https://restaurant.local/pos"
+                screenOrientation: "sensorLandscape"
             ]
         }
         kds {
@@ -29,8 +51,7 @@ android {
             applicationIdSuffix ".kds"
             manifestPlaceholders = [
                 appName: "Smart Restaurant KDS",
-                screenOrientation: "landscape",
-                defaultUrl: "https://restaurant.local/kds"
+                screenOrientation: "landscape"
             ]
         }
         waiter {
@@ -38,8 +59,7 @@ android {
             applicationIdSuffix ".waiter"
             manifestPlaceholders = [
                 appName: "Smart Restaurant Waiter",
-                screenOrientation: "portrait",
-                defaultUrl: "https://restaurant.local/waiter"
+                screenOrientation: "portrait"
             ]
         }
         customer {
@@ -47,8 +67,7 @@ android {
             applicationIdSuffix ".customer"
             manifestPlaceholders = [
                 appName: "Smart Restaurant Kiosk",
-                screenOrientation: "sensorLandscape",
-                defaultUrl: "https://restaurant.local/"
+                screenOrientation: "sensorLandscape"
             ]
         }
     }
@@ -57,6 +76,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             applicationIdSuffix ".debug"
@@ -67,13 +89,4 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-}
-
-dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.2.0'
-    implementation 'androidx.core:core-splashscreen:1.0.1'
-    implementation 'com.google.android.material:material:1.11.0'
-    implementation project(':capacitor-android')
 }

@@ -1,5 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest, getApiAccessToken, setApiAccessToken } from '@frontend/packages/api-client/index';
+import {
+  ApiClientError,
+  apiRequest,
+  getApiAccessToken,
+  SERVER_URL_CHANGED_EVENT,
+  setApiAccessToken,
+} from '@frontend/packages/api-client/index';
 import type { InstallationInfo, Restaurant, SetupWizardStatus, StaffUser } from '@frontend/packages/types/index';
 
 interface AuthSessionState {
@@ -7,6 +13,7 @@ interface AuthSessionState {
   restaurant: Restaurant | null;
   installation: InstallationInfo | null;
   setupStatus: SetupWizardStatus | null;
+  connectionError: string | null;
   isLoading: boolean;
   loginWithPassword: (email: string, password: string) => Promise<void>;
   loginWithPin: (pin: string) => Promise<void>;
@@ -22,29 +29,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [installation, setInstallation] = useState<InstallationInfo | null>(null);
   const [setupStatus, setSetupStatus] = useState<SetupWizardStatus | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
+    setConnectionError(null);
     try {
       const status = await apiRequest<SetupWizardStatus>('/api/v1/auth/setup-wizard/status');
       setSetupStatus(status);
 
       if (getApiAccessToken()) {
-        const me = await apiRequest<{
-          user: StaffUser;
-          restaurant: Restaurant;
-          installation: InstallationInfo;
-        }>('/api/v1/auth/me');
-        setUser(me.user);
-        setRestaurant(me.restaurant);
-        setInstallation(me.installation);
+        try {
+          const me = await apiRequest<{
+            user: StaffUser;
+            restaurant: Restaurant;
+            installation: InstallationInfo;
+          }>('/api/v1/auth/me');
+          setUser(me.user);
+          setRestaurant(me.restaurant);
+          setInstallation(me.installation);
+        } catch (authErr) {
+          if (authErr instanceof ApiClientError) {
+            setApiAccessToken(null);
+            setUser(null);
+          } else {
+            throw authErr;
+          }
+        }
       } else {
         setUser(null);
       }
-    } catch {
+    } catch (err) {
       setApiAccessToken(null);
       setUser(null);
+      if (err instanceof ApiClientError) {
+        setConnectionError(err.message);
+      } else {
+        setConnectionError(err instanceof Error ? err.message : 'Unable to reach local restaurant server.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -52,6 +75,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshSession();
+    const handleServerChange = () => {
+      setApiAccessToken(null);
+      setUser(null);
+      setSetupStatus(null);
+      void refreshSession();
+    };
+    window.addEventListener(SERVER_URL_CHANGED_EVENT, handleServerChange);
+    return () => window.removeEventListener(SERVER_URL_CHANGED_EVENT, handleServerChange);
   }, [refreshSession]);
 
   const loginWithPassword = useCallback(async (email: string, password: string) => {
@@ -119,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         restaurant,
         installation,
         setupStatus,
+        connectionError,
         isLoading,
         loginWithPassword,
         loginWithPin,

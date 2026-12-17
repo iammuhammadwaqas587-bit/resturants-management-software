@@ -69,7 +69,7 @@ export function resolveDistDirectory(appRootDir: string): string {
   return candidates[0];
 }
 
-export function resolveRuntimeConfig(appRootDir = process.cwd()): RuntimeConfig {
+export function resolveRuntimeConfig(appRootDir = process.env.SROS_APP_ROOT?.trim() || process.cwd()): RuntimeConfig {
   const isProduction = process.env.NODE_ENV === 'production';
   const port = Number(process.env.PORT ?? 3000) || 3000;
   const host = process.env.HOST?.trim() || '0.0.0.0';

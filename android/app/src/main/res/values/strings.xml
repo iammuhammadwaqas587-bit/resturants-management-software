@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Smart Restaurant OS</string>
+    <string name="title_activity_main">Smart Restaurant OS</string>
+    <string name="package_name">com.smartrestaurant.os</string>
+    <string name="custom_url_scheme">com.smartrestaurant.os</string>
+</resources>

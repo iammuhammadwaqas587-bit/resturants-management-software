@@ -16,17 +16,26 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20
+        node-version: 22
         cache: 'npm'
 
     - name: Install Dependencies
-      run: npm install
+      run: npm ci
 
-    - name: Build Production Assets
+    - name: Run TypeScript Checks
+      run: npm run lint
+
+    - name: Build Production Frontend & Bundled Local Server
       run: npm run build
 
+    - name: Verify Bundled Server Exists
+      shell: pwsh
+      run: |
+        if (-not (Test-Path "dist-server/server.cjs")) { throw "Missing dist-server/server.cjs" }
+        if (-not (Test-Path "dist/index.html")) { throw "Missing dist/index.html" }
+
     - name: Build Windows Installer (SmartRestaurantSetup.exe)
-      run: npx electron-builder --win --x64 -c.nsis.oneClick=false -c.nsis.allowToChangeInstallationDirectory=true
+      run: npx electron-builder --win --x64 --config desktop/electron-builder.json
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -34,6 +43,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: SmartRestaurantSetup
-        path: |
-          dist-installer/*.exe
-          release/*.exe
+        path: dist-installer/SmartRestaurantSetup.exe

@@ -1,15 +1,18 @@
 {
-  "appId": "com.smartrestaurant.waiter",
+  "appId": "com.smartrestaurant.os.waiter",
   "appName": "Smart Restaurant Waiter",
   "webDir": "dist",
   "server": {
-    "url": "https://restaurant.local/waiter",
+    "androidScheme": "http",
     "cleartext": true,
     "allowNavigation": [
+      "localhost",
+      "127.0.0.1",
       "restaurant.local",
       "*.restaurant.local",
       "192.168.*.*",
-      "10.*.*.*"
+      "10.*.*.*",
+      "172.16.*.*"
     ]
   },
   "android": {

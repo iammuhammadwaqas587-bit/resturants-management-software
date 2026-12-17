@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { getLocalServerBaseUrl, isCapacitorRuntime } from '@frontend/packages/api-client/index';
 import { useAuth } from '@frontend/packages/authentication/index';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, PinPad } from '@frontend/packages/ui/index';
-import { KeyRound, Lock } from 'lucide-react';
+import { KeyRound, Lock, Server } from 'lucide-react';
+import { LocalServerConfigCard } from './LocalServerConfigCard';
 
 export function LoginScreen() {
   const { loginWithPassword, loginWithPin, setupStatus } = useAuth();
@@ -11,6 +13,8 @@ export function LoginScreen() {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showServerConfig, setShowServerConfig] = useState(() => isCapacitorRuntime() && !getLocalServerBaseUrl());
+  const configuredUrl = getLocalServerBaseUrl();
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,6 +135,27 @@ export function LoginScreen() {
             )}
           </CardContent>
         </Card>
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => setShowServerConfig((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <Server className="h-3.5 w-3.5" />
+            <span>
+              {configuredUrl ? `Local Server: ${configuredUrl}` : 'Configure Local Server URL'}
+            </span>
+          </button>
+        </div>
+
+        {showServerConfig && (
+          <LocalServerConfigCard
+            onConnected={() => {
+              setShowServerConfig(false);
+            }}
+          />
+        )}
       </div>
     </div>
   );

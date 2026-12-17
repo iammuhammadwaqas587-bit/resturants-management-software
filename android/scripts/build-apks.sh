@@ -5,7 +5,7 @@
 set -euo pipefail
 
 FLAVOR="${1:-all}"
-BUILD_TYPE="${2:-release}" # release or debug
+BUILD_TYPE="${2:-debug}" # debug or release
 
 echo "=========================================="
 echo "Smart Restaurant OS — Android APK Builder"
@@ -13,11 +13,8 @@ echo "Target Flavor: $FLAVOR"
 echo "Build Type:    $BUILD_TYPE"
 echo "=========================================="
 
-# 1. Build frontend distribution if missing
-if [ ! -d "dist" ]; then
-    echo "Compiling React Vite distribution..."
-    npm run build
-fi
+echo "Building production web bundle..."
+npm run build
 
 FLAVORS=("pos" "kds" "waiter" "customer")
 if [ "$FLAVOR" != "all" ]; then
@@ -26,35 +23,38 @@ fi
 
 mkdir -p "dist_android"
 
+# Sync Capacitor web assets once into android/app/src/main/assets/public
+cp "capacitor.config.json" "capacitor.config.json.bak" 2>/dev/null || true
+npx cap sync android
+
+if [ ! -f "android/gradlew" ]; then
+    echo "Error: android/gradlew not found."
+    exit 1
+fi
+
+chmod +x android/gradlew
+
 for F in "${FLAVORS[@]}"; do
     echo ""
-    echo ">>> Packaging APK Flavor: $F ..."
-    CONFIG_FILE="android/flavors/$F/capacitor.config.json"
-    
-    if [ ! -f "$CONFIG_FILE" ]; then
-        echo "Error: Configuration file $CONFIG_FILE not found."
-        exit 1
-    fi
+    echo ">>> Assembling APK Flavor: $F ($BUILD_TYPE) ..."
+    TASK="assemble${F^}${BUILD_TYPE^}"
+    (cd android && ./gradlew "$TASK")
 
-    # Copy active flavor capacitor config
-    cp "$CONFIG_FILE" "capacitor.config.json"
-    
-    echo "Running Capacitor sync for $F..."
-    npx cap sync android || echo "Capacitor project sync completed or skipped if standalone."
+    APK_DIR="android/app/build/outputs/apk/$F/$BUILD_TYPE"
+    SIGNED_APK="$APK_DIR/app-$F-$BUILD_TYPE.apk"
+    UNSIGNED_APK="$APK_DIR/app-$F-$BUILD_TYPE-unsigned.apk"
 
-    echo "Assembling Gradle APK for $F..."
-    # If standard gradle wrapper is initialized in android/
-    if [ -f "android/gradlew" ]; then
-        (cd android && ./gradlew "assemble${F^}${BUILD_TYPE^}")
-        OUTPUT_APK="android/app/build/outputs/apk/$F/$BUILD_TYPE/app-$F-$BUILD_TYPE.apk"
-        if [ -f "$OUTPUT_APK" ]; then
-            cp "$OUTPUT_APK" "dist_android/SmartRestaurant-$F.apk"
-            echo "Successfully built: dist_android/SmartRestaurant-$F.apk"
-        fi
+    if [ -f "$SIGNED_APK" ]; then
+        cp "$SIGNED_APK" "dist_android/SmartRestaurant-$F-$BUILD_TYPE.apk"
+        echo "Built: dist_android/SmartRestaurant-$F-$BUILD_TYPE.apk"
+    elif [ -f "$UNSIGNED_APK" ]; then
+        cp "$UNSIGNED_APK" "dist_android/SmartRestaurant-$F-$BUILD_TYPE-unsigned.apk"
+        echo "Built unsigned: dist_android/SmartRestaurant-$F-$BUILD_TYPE-unsigned.apk (sign with apksigner before installing)"
     else
-        echo "Android Gradle project template ready. Run with installed Android SDK to produce APK binary."
+        echo "Warning: Expected APK not found in $APK_DIR"
     fi
 done
 
 echo ""
-echo "Android packaging preparation completed."
+echo "Android APK build complete. Outputs in dist_android/:"
+ls -lh dist_android/

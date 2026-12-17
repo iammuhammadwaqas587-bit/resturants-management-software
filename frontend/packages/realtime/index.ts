@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { getApiAccessToken } from '@frontend/packages/api-client/index';
+import {
+  getApiAccessToken,
+  getLocalServerBaseUrl,
+  resolveWsUrl,
+  SERVER_URL_CHANGED_EVENT,
+} from '@frontend/packages/api-client/index';
 import type { RealtimeEventMessage } from '@frontend/packages/types/index';
 
 export type RealtimeConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
@@ -23,6 +28,13 @@ export function useLocalRealtime({
     enabled ? 'connecting' : 'offline'
   );
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
+  const [serverBaseUrl, setServerBaseUrl] = useState<string>(() => getLocalServerBaseUrl());
+
+  useEffect(() => {
+    const onUrlChange = () => setServerBaseUrl(getLocalServerBaseUrl());
+    window.addEventListener(SERVER_URL_CHANGED_EVENT, onUrlChange);
+    return () => window.removeEventListener(SERVER_URL_CHANGED_EVENT, onUrlChange);
+  }, []);
 
   const onEventRef = useRef(onEvent);
   const onReconnectRef = useRef(onReconnect);
@@ -50,8 +62,7 @@ export function useLocalRealtime({
       if (disposed) return;
       setConnectionState(hasConnectedOnceRef.current ? 'reconnecting' : 'connecting');
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws/local`);
+      const ws = new WebSocket(resolveWsUrl('/ws/local'));
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -137,7 +148,7 @@ export function useLocalRealtime({
         wsRef.current = null;
       }
     };
-  }, [enabled, guestToken, channelsKey]);
+  }, [enabled, guestToken, channelsKey, serverBaseUrl]);
 
   return { connectionState, lastEventAt };
 }

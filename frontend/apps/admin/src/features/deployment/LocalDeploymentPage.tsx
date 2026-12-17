@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest, getApiAccessToken } from '@frontend/packages/api-client/index';
+import { apiRequest, getApiAccessToken, resolveApiUrl } from '@frontend/packages/api-client/index';
 import { useAuth } from '@frontend/packages/authentication/index';
 import {
   clearCachedSnapshots,
@@ -172,7 +172,7 @@ export function LocalDeploymentPage() {
     try {
       const token = getApiAccessToken();
       const res = await fetch(
-        `/api/v1/deployment/artifacts/${artifact}?branch_id=${selectedBranchId}`,
+        resolveApiUrl(`/api/v1/deployment/artifacts/${artifact}?branch_id=${selectedBranchId}`),
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }

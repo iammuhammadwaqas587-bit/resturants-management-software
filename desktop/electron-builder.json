@@ -2,15 +2,32 @@
   "productName": "Smart Restaurant OS",
   "appId": "com.smartrestaurant.os",
   "directories": {
-    "output": "dist_electron",
+    "output": "dist-installer",
     "buildResources": "desktop/assets"
   },
+  "asar": true,
   "files": [
-    "dist/**/*",
-    "server.ts",
     "package.json",
     "desktop/electron/**/*",
-    "desktop/preload/**/*"
+    "desktop/preload/**/*",
+    "!node_modules/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "dist",
+      "to": "dist",
+      "filter": ["**/*"]
+    },
+    {
+      "from": "dist-server",
+      "to": "dist-server",
+      "filter": ["server.cjs"]
+    },
+    {
+      "from": "desktop",
+      "to": "desktop",
+      "filter": ["assets/**/*", "installers/**/*"]
+    }
   ],
   "win": {
     "target": [
@@ -19,7 +36,8 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "desktop/assets/icon.ico"
+    "icon": "desktop/assets/icon.ico",
+    "artifactName": "SmartRestaurantSetup.exe"
   },
   "nsis": {
     "oneClick": false,
@@ -27,6 +45,7 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "Smart Restaurant OS"
+    "shortcutName": "Smart Restaurant OS",
+    "include": "desktop/installers/installer.nsh"
   }
 }

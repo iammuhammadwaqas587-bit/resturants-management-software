@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest, getApiAccessToken } from '@frontend/packages/api-client/index';
+import { apiRequest, getApiAccessToken, resolveApiUrl } from '@frontend/packages/api-client/index';
 import { useAuth } from '@frontend/packages/authentication/index';
 import type { AndroidFlavor, AndroidPackagingResponse } from '@frontend/packages/types/index';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@frontend/packages/ui/index';
@@ -38,7 +38,7 @@ export function AndroidPackagingPage() {
     setFeedback(null);
     try {
       const token = getApiAccessToken();
-      const res = await fetch(`/api/v1/android/artifacts/${flavor}/${artifact}`, {
+      const res = await fetch(resolveApiUrl(`/api/v1/android/artifacts/${flavor}/${artifact}`), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) throw new Error(`Artifact download failed with HTTP ${res.status}`);

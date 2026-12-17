@@ -1,0 +1,5 @@
+{
+  "flavor": "pos",
+  "defaultRoute": "/pos",
+  "label": "POS Terminal"
+}

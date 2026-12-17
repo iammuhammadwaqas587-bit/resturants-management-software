@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useCan } from '@frontend/packages/authentication/index';
 import { useLocalConnectionState, useOfflineOutbox } from '@frontend/packages/offline/index';
 import { Button, OfflineIndicator, PWAInstallButton } from '@frontend/packages/ui/index';
-import { Award, BarChart3, BellRing, Briefcase, Building2, ClipboardList, Cloud, CreditCard, Flame, HardDrive, LayoutDashboard, LogOut, Monitor, Moon, Package, QrCode, Settings, ShieldCheck, Smartphone, Sun, Users, UtensilsCrossed, Wallet } from 'lucide-react';
+import { Award, BarChart3, BellRing, Briefcase, Building2, ClipboardList, Cloud, CreditCard, Flame, HardDrive, LayoutDashboard, LogOut, Monitor, Moon, Package, QrCode, RefreshCw, Settings, ShieldCheck, Smartphone, Sun, Users, UtensilsCrossed, Wallet } from 'lucide-react';
+import { LocalServerConfigCard } from './features/auth/LocalServerConfigCard';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { BranchesPage } from './features/branches/BranchesPage';
 import { CrmAndLoyaltyPage } from './features/crm/CrmAndLoyaltyPage';
@@ -29,7 +30,7 @@ import { WaiterDashboardPage } from './features/waiter/WaiterDashboardPage';
 import { SetupWizard } from './features/wizard/SetupWizard';
 
 export function AdminApp() {
-  const { user, restaurant, setupStatus, isLoading, logout } = useAuth();
+  const { user, restaurant, setupStatus, connectionError, isLoading, logout, refreshSession } = useAuth();
   const { localServerReachable } = useLocalConnectionState();
   useOfflineOutbox(true);
   const canOrders = useCan('orders.view');
@@ -45,11 +46,46 @@ export function AdminApp() {
   const canReports = useCan('reports.view');
   const canSettings = useCan('settings.manage');
   const location = useLocation();
+  const navigate = useNavigate();
   const [darkMode, setDarkMode] = useState(false);
+  const [flavorDefaultRoute, setFlavorDefaultRoute] = useState<string | null>(null);
+  const flavorRoutedUserRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/sros-flavor.json', { cache: 'no-store' })
+      .then(async (res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return null;
+        return (await res.json()) as { defaultRoute?: string };
+      })
+      .then((data) => {
+        if (active && data?.defaultRoute && data.defaultRoute !== '/') {
+          setFlavorDefaultRoute(data.defaultRoute);
+        }
+      })
+      .catch(() => {
+        // Standard web/desktop mode without flavor bundle
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      flavorRoutedUserRef.current = null;
+      return;
+    }
+    if (flavorDefaultRoute && flavorRoutedUserRef.current !== user.id && location.pathname === '/') {
+      flavorRoutedUserRef.current = user.id;
+      navigate(flavorDefaultRoute, { replace: true });
+    }
+  }, [user, flavorDefaultRoute, location.pathname, navigate]);
 
   if (location.pathname.startsWith('/qr/')) {
     return (
@@ -67,7 +103,31 @@ export function AdminApp() {
     );
   }
 
-  if (!setupStatus?.setup_completed) {
+  if (connectionError || !setupStatus) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-5">
+          <div className="text-center space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Smart Restaurant OS
+            </h1>
+            <p className="text-xs text-slate-500">
+              {connectionError || 'Unable to reach the local restaurant server.'}
+            </p>
+          </div>
+          <LocalServerConfigCard onConnected={() => void refreshSession()} />
+          <div className="text-center">
+            <Button variant="outline" size="sm" onClick={() => void refreshSession()}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Connection
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!setupStatus.setup_completed) {
     return <SetupWizard />;
   }
 

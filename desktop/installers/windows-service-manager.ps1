@@ -16,9 +16,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ServiceName = "SmartRestaurantOS"
-$InstallDir = "C:\ProgramData\SmartRestaurantOS"
-$NodeExe = (Get-Command node).Source
-$ServerScript = "$InstallDir\server.ts"
+$AppInstallDir = "$env:ProgramFiles\Smart Restaurant OS"
+$DataDir = "$env:ProgramData\SmartRestaurantOS\data"
+$ElectronExe = Join-Path $AppInstallDir "Smart Restaurant OS.exe"
+$ResourcesDir = Join-Path $AppInstallDir "resources"
+$ServerBundle = Join-Path $ResourcesDir "dist-server\server.cjs"
 
 function Test-Administrator {
   $currentUser = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -33,25 +35,38 @@ if (-not (Test-Administrator)) {
 switch ($Action.ToLower()) {
   "install" {
     Write-Host "Installing $ServiceName Windows Service..."
-    if (-not (Test-Path $InstallDir)) {
-      New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+    if (-not (Test-Path $DataDir)) {
+      New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+    }
+    $LogDir = Join-Path $DataDir "logs"
+    if (-not (Test-Path $LogDir)) {
+      New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
     }
 
-    # Use NSSM or New-Service
+    if (-not (Test-Path $ElectronExe) -or -not (Test-Path $ServerBundle)) {
+      Write-Error "Expected packaged installation at $AppInstallDir. Run SmartRestaurantSetup.exe first."
+      exit 1
+    }
+
+    netsh advfirewall firewall delete rule name="Smart Restaurant OS Local Server" 2>$null | Out-Null
+    netsh advfirewall firewall add rule name="Smart Restaurant OS Local Server" dir=in action=allow protocol=TCP localport=3000 profile=any enable=yes | Out-Null
+
+    # Use NSSM (recommended) running Electron binary with ELECTRON_RUN_AS_NODE=1
     $nssm = Get-Command nssm -ErrorAction SilentlyContinue
     if ($nssm) {
-      & nssm install $ServiceName "$NodeExe" "npx tsx $ServerScript"
-      & nssm set $ServiceName AppDirectory "$InstallDir"
-      & nssm set $ServiceName AppStdout "$InstallDir\logs\service-out.log"
-      & nssm set $ServiceName AppStderr "$InstallDir\logs\service-err.log"
+      & nssm install $ServiceName "$ElectronExe" "`"$ServerBundle`""
+      & nssm set $ServiceName AppDirectory "$ResourcesDir"
+      & nssm set $ServiceName AppEnvironmentExtra "ELECTRON_RUN_AS_NODE=1" "NODE_ENV=production" "PORT=3000" "HOST=0.0.0.0" "SROS_APP_ROOT=$ResourcesDir" "SROS_DATA_DIR=$DataDir" "SROS_DIST_DIR=$ResourcesDir\dist"
+      & nssm set $ServiceName AppStdout "$LogDir\service-out.log"
+      & nssm set $ServiceName AppStderr "$LogDir\service-err.log"
       & nssm set $ServiceName Start SERVICE_AUTO_START
-      Write-Host "Successfully installed $ServiceName via NSSM."
+      Write-Host "Successfully installed $ServiceName via NSSM (no external Node.js required)."
     } else {
-      New-Service -Name $ServiceName -BinaryPathName "`"$NodeExe`" `"$ServerScript`"" -DisplayName "Smart Restaurant OS Local Server" -StartupType Automatic | Out-Null
-      Write-Host "Successfully created native Windows Service $ServiceName."
+      Write-Warning "NSSM not found. Install NSSM for headless background service mode, or launch Smart Restaurant OS from the Start Menu."
+      exit 1
     }
     Start-Service $ServiceName
-    Write-Host "$ServiceName started successfully on port 3000."
+    Write-Host "$ServiceName started successfully on 0.0.0.0:3000."
   }
   "start" {
     Start-Service $ServiceName

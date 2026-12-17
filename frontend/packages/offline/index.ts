@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { ApiClientError, getApiAccessToken } from '@frontend/packages/api-client/index';
+import { ApiClientError, getApiAccessToken, resolveApiUrl, SERVER_URL_CHANGED_EVENT } from '@frontend/packages/api-client/index';
 import { generateIdempotencyKey } from '@frontend/packages/utilities/index';
 
 const DB_NAME = 'smart_restaurant_local_cache';
@@ -250,7 +250,7 @@ export async function replayOfflineMutations(): Promise<{ synced: number; failed
             headers.set('Authorization', `Bearer ${token}`);
           }
 
-          const res = await fetch(item.endpoint, {
+          const res = await fetch(resolveApiUrl(item.endpoint), {
             method: item.method,
             headers,
             body: item.payload !== undefined ? JSON.stringify(item.payload) : undefined,
@@ -325,7 +325,7 @@ export function useLocalConnectionState(healthEndpoint = '/api/v1/system/health'
     let active = true;
     const probe = async () => {
       try {
-        const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });
+        const res = await fetch(resolveApiUrl(healthEndpoint), { method: 'GET', cache: 'no-store' });
         if (active) {
           setLocalServerReachable(res.ok);
           setLastCheckedAt(new Date().toISOString());
@@ -341,11 +341,13 @@ export function useLocalConnectionState(healthEndpoint = '/api/v1/system/health'
     void probe();
     const timer = window.setInterval(() => void probe(), 15000);
     window.addEventListener('online', probe);
+    window.addEventListener(SERVER_URL_CHANGED_EVENT, probe);
 
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener('online', probe);
+      window.removeEventListener(SERVER_URL_CHANGED_EVENT, probe);
     };
   }, [healthEndpoint]);
 

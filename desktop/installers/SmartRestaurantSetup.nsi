@@ -20,13 +20,20 @@ Section "Install"
   SetOutPath "$INSTDIR"
   
   File /r "dist\*.*"
-  File "server.ts"
+  File "dist-server\server.cjs"
   File "package.json"
   File /r "desktop\*.*"
 
+  CreateDirectory "$COMMONAPPDATA\SmartRestaurantOS\data"
+  CreateDirectory "$COMMONAPPDATA\SmartRestaurantOS\data\backups"
+  CreateDirectory "$COMMONAPPDATA\SmartRestaurantOS\data\logs"
+  nsExec::ExecToLog 'icacls "$COMMONAPPDATA\SmartRestaurantOS" /grant "*S-1-5-32-545:(OI)(CI)M" /T'
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Smart Restaurant OS Local Server"'
+  nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Smart Restaurant OS Local Server" dir=in action=allow protocol=TCP localport=3000 profile=any enable=yes'
+
   CreateDirectory "$SMPROGRAMS\Smart Restaurant OS"
-  CreateShortcut "$SMPROGRAMS\Smart Restaurant OS\Smart Restaurant OS.lnk" "$INSTDIR\desktop\electron\main.js"
-  CreateShortcut "$DESKTOP\Smart Restaurant OS.lnk" "$INSTDIR\desktop\electron\main.js"
+  CreateShortcut "$SMPROGRAMS\Smart Restaurant OS\Smart Restaurant OS.lnk" "$INSTDIR\Smart Restaurant OS.exe"
+  CreateShortcut "$DESKTOP\Smart Restaurant OS.lnk" "$INSTDIR\Smart Restaurant OS.exe"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SmartRestaurantOS" "DisplayName" "${APPNAME}"
@@ -34,6 +41,8 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
+  nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Smart Restaurant OS Local Server"'
+
   Delete "$INSTDIR\uninstall.exe"
   RMDir /r "$INSTDIR"
 

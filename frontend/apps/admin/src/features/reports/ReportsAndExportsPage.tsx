@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest, getApiAccessToken } from '@frontend/packages/api-client/index';
+import { apiRequest, getApiAccessToken, resolveApiUrl } from '@frontend/packages/api-client/index';
 import { useAuth } from '@frontend/packages/authentication/index';
 import type { ReportsSummaryResponse } from '@frontend/packages/types/index';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@frontend/packages/ui/index';
@@ -36,7 +36,7 @@ export function ReportsAndExportsPage() {
     setDownloadingDataset(dataset);
     try {
       const token = getApiAccessToken();
-      const response = await fetch(`/api/v1/reports/export?dataset=${dataset}&${queryStr}`, {
+      const response = await fetch(resolveApiUrl(`/api/v1/reports/export?dataset=${dataset}&${queryStr}`), {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!response.ok) {

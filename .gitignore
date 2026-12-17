@@ -9,4 +9,14 @@ coverage/
 .env*
 !.env.example
 .data/
-
+dist_electron/
+dist-installer/
+dist_android/
+release/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore

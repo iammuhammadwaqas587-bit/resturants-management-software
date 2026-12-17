@@ -985,13 +985,13 @@ export function createInventoryAndDeploymentRouter(ctx: ServerContext): Router {
       filename = `capacitor.config.${flavor}.json`;
       content = JSON.stringify(
         {
-          appId: f.package_id,
+          appId: `com.smartrestaurant.os.${flavor}`,
           appName: f.name,
           webDir: 'dist',
           server: {
-            url: `https://restaurant.local${f.default_route}`,
+            androidScheme: 'http',
             cleartext: true,
-            allowNavigation: ['restaurant.local', '*.restaurant.local', '192.168.*.*', '10.*.*.*'],
+            allowNavigation: ['localhost', '127.0.0.1', 'restaurant.local', '*.restaurant.local', '192.168.*.*', '10.*.*.*', '172.16.*.*'],
           },
           android: {
             allowMixedContent: true,
