@@ -27,5 +27,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "backend", "desktop", "android", "cloud"]
+  "exclude": ["dist", "dist-server", "dist-cloud", "backend", "desktop", "android"]
 }

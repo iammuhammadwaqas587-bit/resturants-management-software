@@ -1161,9 +1161,16 @@ export interface CloudConflict {
 
 export interface CloudSyncStatusResponse {
   installation_uuid: string;
+  pairing_status: string;
+  cloud_url: string;
+  cloud_company_uuid: string | null;
+  cloud_branch_uuid: string | null;
+  outbox_pending_count: number;
   cloud_registered: boolean;
   cloud_registered_at: string | null;
   last_synced_at: string | null;
+  last_sync_error: string | null;
+  last_heartbeat_at: string | null;
   backups: CloudBackup[];
   conflicts: CloudConflict[];
 }

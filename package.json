@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
+    "build": "vite build && npm run build:server && npm run build:cloud",
+    "build:server": "esbuild server/prod.ts --bundle --platform=node --format=cjs --outfile=dist-server/server.cjs --external:vite",
+    "build:cloud": "esbuild cloud/prod.ts --bundle --platform=node --format=cjs --outfile=dist-cloud/cloud-server.cjs",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-server dist-cloud server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -38,6 +40,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",

@@ -1,0 +1,39 @@
+name: Build Windows Desktop Installer
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm install
+
+    - name: Build Production Assets
+      run: npm run build
+
+    - name: Build Windows Installer (SmartRestaurantSetup.exe)
+      run: npx electron-builder --win --x64 -c.nsis.oneClick=false -c.nsis.allowToChangeInstallationDirectory=true
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Upload Windows Installer Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: SmartRestaurantSetup
+        path: |
+          dist-installer/*.exe
+          release/*.exe
